@@ -1,0 +1,62 @@
+#!/bin/sh /etc/rc.common
+
+# Podman Health Check Daemon init script
+# Runs after podman (which should be around 85)
+
+START=90
+STOP=10
+USE_PROCD=1
+
+PROG=/usr/sbin/podman-healthcheck
+CONF=podman-healthcheck
+
+service_triggers() {
+    procd_add_reload_trigger "$CONF"
+}
+
+start_service() {
+    # Check if enabled
+    local enabled
+    config_load "$CONF"
+    config_get enabled config enabled 1
+    [ "$enabled" -eq 0 ] && return 0
+
+    procd_open_instance
+    procd_set_param command "$PROG"
+    procd_set_param respawn 3600 5 5
+    procd_set_param stdout 1
+    procd_set_param stderr 1
+    procd_set_param reload_signal SIGHUP
+    procd_close_instance
+}
+
+reload_service() {
+    procd_send_signal "$CONF" '*' SIGHUP
+}
+
+service_running() {
+    procd_running "$CONF"
+}
+
+status_service() {
+    if service_running; then
+        echo "podman-healthcheck is running"
+
+        # Show configuration
+        local socket_path discovery_interval loop_interval log_level
+        config_load "$CONF"
+        config_get socket_path config socket_path '/run/podman/podman.sock'
+        config_get discovery_interval config discovery_interval '30'
+        config_get loop_interval config loop_interval '1'
+        config_get log_level config log_level 'info'
+
+        echo "Configuration:"
+        echo "  Socket: $socket_path"
+        echo "  Discovery interval: ${discovery_interval}s"
+        echo "  Loop interval: ${loop_interval}s"
+        echo "  Log level: $log_level"
+    else
+        echo "podman-healthcheck is not running"
+        return 1
+    fi
+}

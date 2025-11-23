@@ -1,0 +1,8 @@
+config PACKAGE_podman-healthcheck
+	bool "podman-healthcheck"
+	default n
+	help
+	  A lightweight daemon that executes Podman container health checks on OpenWRT
+	  systems where systemd is not available. Schedules health check execution via
+	  Podman API based on configured intervals. Supports health check parameters
+	  including start-period, startup-interval, and dynamic sleep for efficiency.
